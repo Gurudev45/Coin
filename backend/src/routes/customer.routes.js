@@ -17,10 +17,10 @@ const {
 
 router.use(authenticate);
 
-// Listing all customers requires Admin
-router.get('/', requireAdmin, getCustomers);
+// Listing IDs is scoped in controller: Admin sees all, user sees own + IDs they created
+router.get('/', getCustomers);
 
-// Single customer lookup (Admin can view any; Customers can only view their own)
+// Single customer lookup (Admin sees any; user sees own + IDs they created)
 router.get('/:id', getCustomer);
 
 // Any authenticated user (admin or user account) can add a new ID

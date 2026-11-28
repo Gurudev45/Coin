@@ -2,15 +2,30 @@ const prisma = require('../utils/prisma');
 
 async function getDashboard(req, res) {
   try {
+    const scopeWhere = req.admin
+      ? { deletedAt: null }
+      : {
+          deletedAt: null,
+          OR: [{ id: req.user.id }, { createdById: req.user.id }],
+        };
+
+    const withdrawalWhere = req.admin
+      ? {}
+      : {
+          customer: {
+            OR: [{ id: req.user.id }, { createdById: req.user.id }],
+          },
+        };
+
     const [
       totalCustomers,
       coinAggregates,
       recentCustomers,
       recentWithdrawals,
     ] = await Promise.all([
-      prisma.customer.count({ where: { deletedAt: null } }),
+      prisma.customer.count({ where: scopeWhere }),
       prisma.customer.aggregate({
-        where: { deletedAt: null },
+        where: scopeWhere,
         _sum: {
           balanceCoin: true,
           withdrawCoin: true,
@@ -20,7 +35,7 @@ async function getDashboard(req, res) {
         },
       }),
       prisma.customer.findMany({
-        where: { deletedAt: null },
+        where: scopeWhere,
         orderBy: { createdAt: 'desc' },
         take: 5,
         select: {
@@ -30,6 +45,7 @@ async function getDashboard(req, res) {
         },
       }),
       prisma.withdrawal.findMany({
+        where: withdrawalWhere,
         orderBy: { createdAt: 'desc' },
         take: 5,
         include: {

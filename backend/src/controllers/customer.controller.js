@@ -44,6 +44,16 @@ async function getCustomers(req, res) {
 
     const where = {
       deletedAt: null,
+      ...(!req.admin ? {
+        AND: [
+          {
+            OR: [
+              { id: req.user.id },
+              { createdById: req.user.id },
+            ],
+          },
+        ],
+      } : {}),
       ...(search && {
         OR: [
           { idName: { contains: search, mode: 'insensitive' } },
@@ -109,11 +119,6 @@ async function getCustomers(req, res) {
 
 async function getCustomer(req, res) {
   try {
-    // Prevent IDOR: Customer can only view their own account; Admin can view any
-    if (!req.admin && req.user?.id !== req.params.id) {
-      return res.status(403).json({ error: 'Access denied: You can only view your own account details' });
-    }
-
     const customer = await prisma.customer.findFirst({
       where: { id: req.params.id, deletedAt: null },
       include: { withdrawals: { orderBy: { createdAt: 'desc' } } },
@@ -121,6 +126,11 @@ async function getCustomer(req, res) {
 
     if (!customer) {
       return res.status(404).json({ error: 'Customer not found' });
+    }
+
+    // Admin can view any ID; user accounts can only view their own ID or IDs they created
+    if (!req.admin && customer.id !== req.user?.id && customer.createdById !== req.user?.id) {
+      return res.status(403).json({ error: 'Access denied: You can only view your own account details' });
     }
 
     res.json(sanitizeCustomer(customer));
@@ -177,6 +187,7 @@ async function createCustomer(req, res) {
         withdrawCoin: withdraw_coin ? parseFloat(withdraw_coin) : 0,
         withdrawFee: withdraw_fee ? parseFloat(withdraw_fee) : 0,
         netCoin: net_coin !== undefined && net_coin !== null && net_coin !== '' ? parseFloat(net_coin) : 0,
+        createdById: req.admin ? null : (req.user?.id || null),
         remainingCoin,
         totalCoin,
       },
