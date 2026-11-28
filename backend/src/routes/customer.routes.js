@@ -23,8 +23,10 @@ router.get('/', requireAdmin, getCustomers);
 // Single customer lookup (Admin can view any; Customers can only view their own)
 router.get('/:id', getCustomer);
 
-// Management actions require Admin
-router.post('/', requireAdmin, customerCreateValidators, createCustomer);
+// Any authenticated user (admin or user account) can add a new ID
+router.post('/', customerCreateValidators, createCustomer);
+
+// Edit, delete, and password reset require Admin
 router.put('/:id', requireAdmin, customerUpdateValidators, updateCustomer);
 router.delete('/:id', requireAdmin, deleteCustomer);
 router.post('/:id/reset-password', requireAdmin, resetPasswordValidators, resetPassword);
