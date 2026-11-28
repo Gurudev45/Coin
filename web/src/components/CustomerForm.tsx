@@ -11,11 +11,37 @@ interface CustomerFormProps {
   isEdit?: boolean;
 }
 
+function getTodayLocalISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
+function addFiveYearsISO(dateStr: string): string {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const target = new Date(y + 5, m - 1, d);
+  if (target.getMonth() !== m - 1) {
+    target.setDate(0);
+  }
+  const ty = target.getFullYear();
+  const tm = String(target.getMonth() + 1).padStart(2, '0');
+  const td = String(target.getDate()).padStart(2, '0');
+  return `${ty}-${tm}-${td}`;
+}
 
 export default function CustomerForm({ customer, onSuccess, isEdit = false }: CustomerFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const initialDate = isEdit
+    ? (customer?.date ? customer.date.split('T')[0] : '')
+    : getTodayLocalISO();
+  const initialMDate = isEdit
+    ? (customer?.mDate ? customer.mDate.split('T')[0] : '')
+    : addFiveYearsISO(initialDate);
 
   const {
     register,
@@ -27,9 +53,9 @@ export default function CustomerForm({ customer, onSuccess, isEdit = false }: Cu
   } = useForm<CustomerFormData & { password?: string }>({
     defaultValues: {
       id_name: customer?.idName ?? '',
-      date: customer?.date ? customer.date.split('T')[0] : '',
+      date: initialDate,
       mail_id: customer?.mailId ?? '',
-      m_date: customer?.mDate ? customer.mDate.split('T')[0] : '',
+      m_date: initialMDate,
       fixed_value: customer?.fixedValue ?? undefined,
       regular_value: customer?.regularValue ?? undefined,
       combo_value: customer?.comboValue ?? undefined,
@@ -124,7 +150,14 @@ export default function CustomerForm({ customer, onSuccess, isEdit = false }: Cu
             <input
               id="field-date"
               type="date"
-              {...register('date')}
+              {...register('date', {
+                onChange: (e) => {
+                  const nextMDate = addFiveYearsISO(e.target.value);
+                  if (nextMDate) {
+                    setValue('m_date', nextMDate);
+                  }
+                },
+              })}
               className="input-field"
             />
           </div>
@@ -137,6 +170,7 @@ export default function CustomerForm({ customer, onSuccess, isEdit = false }: Cu
               {...register('m_date')}
               className="input-field"
             />
+            <p className="text-xs text-slate-500 mt-1">Auto-filled: +5 years from Date</p>
           </div>
 
           {!isEdit && (

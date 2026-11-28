@@ -15,14 +15,38 @@ import { customerService } from '../services/services';
 import DropdownPicker from '../components/DropdownPicker';
 import { FIXED_OPTIONS, REGULAR_OPTIONS, COMBO_OPTIONS } from '../types';
 
+function getTodayLocalISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function addFiveYearsISO(dateStr: string): string {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const target = new Date(y + 5, m - 1, d);
+  if (target.getMonth() !== m - 1) {
+    target.setDate(0);
+  }
+  const ty = target.getFullYear();
+  const tm = String(target.getMonth() + 1).padStart(2, '0');
+  const td = String(target.getDate()).padStart(2, '0');
+  return `${ty}-${tm}-${td}`;
+}
+
 export default function CustomerFormScreen({ route, navigation }: any) {
   const mode = route.params?.mode || 'create';
   const customerId = route.params?.customerId;
 
+  const defaultDate = mode === 'create' ? getTodayLocalISO() : '';
+  const defaultMDate = mode === 'create' ? addFiveYearsISO(defaultDate) : '';
+
   const [idName, setIdName] = useState('');
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(defaultDate);
   const [mailId, setMailId] = useState('');
-  const [mDate, setMDate] = useState('');
+  const [mDate, setMDate] = useState(defaultMDate);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -166,7 +190,11 @@ export default function CustomerFormScreen({ route, navigation }: any) {
                 placeholder="2026-10-23"
                 placeholderTextColor="#64748b"
                 value={date}
-                onChangeText={setDate}
+                onChangeText={(val) => {
+                  setDate(val);
+                  const nextM = addFiveYearsISO(val);
+                  if (nextM) setMDate(nextM);
+                }}
               />
             </View>
 

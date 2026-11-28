@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const { getAuditLogs } = require('../controllers/auditLog.controller');
-const { authenticate, requireAdmin } = require('../middleware/auth.middleware');
+const { authenticate } = require('../middleware/auth.middleware');
 
-router.use(authenticate, requireAdmin);
+router.use(authenticate);
 router.get('/', getAuditLogs);
 
 module.exports = router;

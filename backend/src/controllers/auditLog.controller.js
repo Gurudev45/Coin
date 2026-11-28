@@ -7,6 +7,14 @@ async function getAuditLogs(req, res) {
     const take = parseInt(limit);
 
     const where = {
+      ...(!req.admin ? {
+        customer: {
+          OR: [
+            { id: req.user.id },
+            { createdById: req.user.id },
+          ],
+        },
+      } : {}),
       ...(action && { action }),
       ...(dateFrom || dateTo ? {
         createdAt: {

@@ -6,6 +6,16 @@ async function getReports(req, res) {
 
     const where = {
       deletedAt: null,
+      ...(!req.admin ? {
+        AND: [
+          {
+            OR: [
+              { id: req.user.id },
+              { createdById: req.user.id },
+            ],
+          },
+        ],
+      } : {}),
       ...(dateFrom || dateTo ? {
         date: {
           ...(dateFrom && { gte: new Date(dateFrom) }),
@@ -45,16 +55,28 @@ async function getReports(req, res) {
         _sum: { totalCoin: true },
       }),
       // Monthly customer creation counts (last 12 months)
-      prisma.$queryRaw`
-        SELECT 
-          DATE_TRUNC('month', created_at) as month,
-          COUNT(*)::int as count
-        FROM customers
-        WHERE deleted_at IS NULL
-          AND created_at >= NOW() - INTERVAL '12 months'
-        GROUP BY DATE_TRUNC('month', created_at)
-        ORDER BY month ASC
-      `,
+      req.admin
+        ? prisma.$queryRaw`
+            SELECT 
+              DATE_TRUNC('month', created_at) as month,
+              COUNT(*)::int as count
+            FROM customers
+            WHERE deleted_at IS NULL
+              AND created_at >= NOW() - INTERVAL '12 months'
+            GROUP BY DATE_TRUNC('month', created_at)
+            ORDER BY month ASC
+          `
+        : prisma.$queryRaw`
+            SELECT 
+              DATE_TRUNC('month', created_at) as month,
+              COUNT(*)::int as count
+            FROM customers
+            WHERE deleted_at IS NULL
+              AND (id = ${req.user.id} OR created_by_id = ${req.user.id})
+              AND created_at >= NOW() - INTERVAL '12 months'
+            GROUP BY DATE_TRUNC('month', created_at)
+            ORDER BY month ASC
+          `,
     ]);
 
     res.json({
